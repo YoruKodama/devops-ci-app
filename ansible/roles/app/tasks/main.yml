@@ -1,0 +1,39 @@
+---
+- name: Keep Docker enabled and started
+  ansible.builtin.systemd_service:
+    name: docker
+    state: started
+    enabled: true
+
+- name: Pull requested immutable application image
+  community.docker.docker_image:
+    name: "{{ app_image }}"
+    tag: "{{ app_tag }}"
+    source: pull
+
+- name: Start requested application version
+  community.docker.docker_container:
+    name: "{{ app_name }}"
+    image: "{{ app_image }}:{{ app_tag }}"
+    state: started
+    restart_policy: unless-stopped
+    published_ports:
+      - "127.0.0.1:{{ app_port }}:8004"
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=64m
+    cap_drop:
+      - ALL
+    security_opts:
+      - no-new-privileges:true
+
+- name: Check application directly on VM loopback
+  ansible.builtin.uri:
+    url: "http://127.0.0.1:{{ app_port }}/health"
+    status_code: 200
+    return_content: true
+  register: app_health
+  until: app_health.status == 200
+  retries: 12
+  delay: 2
+  changed_when: false

@@ -1,0 +1,32 @@
+---
+- name: Ensure Nginx and Docker module prerequisites exist
+  ansible.builtin.apt:
+    name:
+      - nginx
+      - python3-requests
+    state: present
+
+- name: Configure IP virtual host without changing previous sites
+  ansible.builtin.template:
+    src: devops-ci-app.conf.j2
+    dest: /etc/nginx/sites-available/devops-ci-app
+    owner: root
+    group: root
+    mode: '0644'
+  notify: Validate and reload Nginx
+
+- name: Enable application virtual host
+  ansible.builtin.file:
+    src: /etc/nginx/sites-available/devops-ci-app
+    dest: /etc/nginx/sites-enabled/devops-ci-app
+    state: link
+  notify: Validate and reload Nginx
+
+- name: Keep Nginx enabled and started
+  ansible.builtin.systemd_service:
+    name: nginx
+    state: started
+    enabled: true
+
+- name: Apply pending Nginx configuration
+  ansible.builtin.meta: flush_handlers
