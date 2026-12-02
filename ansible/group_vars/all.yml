@@ -1,0 +1,4 @@
+app_image: ghcr.io/yorukodama/devops-ci-app
+app_tag: d1d17cca383fdced88a9a237a7805c3c9fd55236
+app_name: devops-ci-app
+app_port: 8004

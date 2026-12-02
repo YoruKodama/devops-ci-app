@@ -1,0 +1,8 @@
+---
+- name: Configure DevOps application server
+  hosts: web
+  become: true
+  roles:
+    - ssh
+    - nginx
+    - app

@@ -52,3 +52,25 @@ jobs:
           push: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
           tags: ghcr.io/yorukodama/devops-ci-app:${{ github.sha }}
           labels: org.opencontainers.image.source=https://github.com/YoruKodama/devops-ci-app
+  deploy:
+    needs: image
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: [self-hosted, devops-vm]
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    concurrency:
+      group: deploy-devops-vm
+      cancel-in-progress: false
+    env:
+      VM_HOST: 192.168.56.110
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Deploy with Ansible
+        working-directory: ansible
+        run: /home/kr3runner/ansible-venv/bin/ansible-playbook site.yml -e "app_tag=$GITHUB_SHA"
+      - name: Check through Nginx
+        run: curl --fail --silent --show-error --retry 5 --retry-all-errors --retry-delay 2 --connect-timeout 5 --max-time 15 "http://$VM_HOST/health"
